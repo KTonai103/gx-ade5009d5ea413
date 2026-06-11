@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>西9 γ計算 — 心臓外科術後持続静注</title>
+<style>
+:root{
+  --bg:#0b0f14; --bg2:#111821; --panel:#0e151d; --panel2:#13202c;
+  --line:#1f2d3a; --line2:#2a3d4f;
+  --ink:#e8f0f6; --ink-dim:#8da3b5; --ink-faint:#5d7488;
+  --green:#22c98a; --green-bg:#0f2e23;
+  --amber:#f2b441; --amber-bg:#332708;
+  --red:#ff5d5d; --red-bg:#341414;
+  --blue:#4aa8ff; --blue-bg:#0c2236;
+  --accent:#36e0c0;
+  --mono:"SF Mono","SFMono-Regular",ui-monospace,"Menlo","Consolas",monospace;
+  --jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:
+    radial-gradient(1200px 600px at 80% -10%, #14202c 0%, transparent 55%),
+    radial-gradient(900px 500px at -10% 10%, #102028 0%, transparent 50%),
+    var(--bg);
+  color:var(--ink); font-family:var(--jp);
+  font-feature-settings:"palt"; line-height:1.5;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 48px env(safe-area-inset-left);
+  min-height:100vh;
+}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+
+/* ---------- header ---------- */
+header{
+  position:sticky;top:0;z-index:40;
+  background:linear-gradient(180deg,rgba(8,12,16,.97),rgba(8,12,16,.88));
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+  margin:0 -16px;padding:10px 16px;
+}
+.head-inner{max-width:680px;margin:0 auto;padding:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:9px;flex:1 1 auto;min-width:160px}
+.brand h1{font-size:16px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.brand .sub{font-size:10.5px;color:var(--ink-faint);letter-spacing:.03em}
+.brand .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);align-self:center}
+.weight-box{display:flex;align-items:center;background:var(--panel2);
+  border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.weight-box label{font-size:11px;color:var(--ink-dim);padding:0 5px 0 13px;letter-spacing:.04em}
+.weight-box input{width:74px;background:transparent;border:0;color:var(--accent);
+  font-family:var(--mono);font-size:24px;font-weight:600;text-align:right;padding:7px 3px 7px 0}
+.weight-box input:focus{outline:none}
+.weight-box .unit{font-family:var(--mono);font-size:13px;color:var(--ink-dim);padding:0 11px 0 4px}
+.wstep{display:flex;flex-direction:column;border-left:1px solid var(--line2)}
+.wstep button{background:var(--panel);border:0;color:var(--ink-dim);font-size:11px;width:30px;height:23px;cursor:pointer;font-family:var(--mono)}
+.wstep button:active{background:var(--line2);color:var(--ink)}
+.wstep button:first-child{border-bottom:1px solid var(--line)}
+
+/* ---------- drug selector (pulldown) ---------- */
+.picker-wrap{margin-top:16px;position:relative}
+.picker-wrap label{display:block;font-size:11px;color:var(--ink-dim);letter-spacing:.06em;font-weight:700;margin:0 0 7px 3px}
+.picker-wrap::after{content:"▾";position:absolute;right:17px;bottom:16px;color:var(--accent);pointer-events:none;font-size:15px}
+#drugSelect{width:100%;-webkit-appearance:none;appearance:none;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--line2);border-radius:14px;color:var(--ink);
+  font-family:var(--jp);font-size:17px;font-weight:700;letter-spacing:.01em;
+  padding:15px 44px 15px 15px;cursor:pointer;
+  box-shadow:0 1px 0 rgba(255,255,255,.02),0 10px 28px -20px rgba(0,0,0,.8)}
+#drugSelect:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px rgba(54,224,192,.25)}
+#drugSelect optgroup{font-size:12px;font-weight:700;color:var(--ink-faint);background:var(--bg);font-style:normal}
+#drugSelect option{font-size:15px;font-weight:600;color:var(--ink);background:var(--panel)}
+
+/* ---------- detail ---------- */
+.detail{margin-top:16px}
+.dcard{position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--line);border-radius:18px;padding:17px 17px 18px;
+  box-shadow:0 1px 0 rgba(255,255,255,.02),0 16px 40px -24px rgba(0,0,0,.85)}
+.dcard[data-status="ok"]{border-color:#1d4a3a}
+.dcard[data-status="caution"]{border-color:#5a4413}
+.dcard[data-status="over"]{border-color:#5e2020;animation:pulseRed 2.2s ease-in-out infinite}
+@keyframes pulseRed{0%,100%{box-shadow:0 0 0 0 rgba(255,93,93,0)}50%{box-shadow:0 0 0 1px rgba(255,93,93,.3),0 0 26px -6px rgba(255,93,93,.45)}}
+
+.dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.dtitle .dn{font-size:21px;font-weight:800;letter-spacing:.01em;line-height:1.15}
+.dtitle .dg{font-size:11.5px;color:var(--ink-faint);margin-top:2px}
+.dtitle .dcat{display:inline-block;font-size:10px;color:var(--ink-dim);background:#0c161f;border:1px solid var(--line);border-radius:5px;padding:2px 7px;margin-top:6px}
+.status-pill{font-size:12px;font-weight:800;padding:5px 12px;border-radius:20px;white-space:nowrap;letter-spacing:.04em;flex:none}
+.status-pill[data-s="ok"]{background:var(--green-bg);color:var(--green);border:1px solid #1d6b4f}
+.status-pill[data-s="caution"]{background:var(--amber-bg);color:var(--amber);border:1px solid #6b540f}
+.status-pill[data-s="over"]{background:var(--red-bg);color:var(--red);border:1px solid #7a2a2a}
+.status-pill[data-s="low"]{background:var(--blue-bg);color:var(--blue);border:1px solid #235577}
+.status-pill[data-s="idle"]{background:#0c161f;color:var(--ink-faint);border:1px solid var(--line)}
+.status-pill[data-s="fixed"]{background:#1c1426;color:#c89bf0;border:1px solid #46315a}
+
+/* composition block */
+.comp{margin-top:15px;background:#0a121a;border:1px solid var(--line2);border-radius:14px;overflow:hidden}
+.comp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 13px;background:#0c1620;border-bottom:1px solid var(--line)}
+.comp-h .ct{font-size:11px;font-weight:700;color:var(--ink-dim);letter-spacing:.06em}
+.comp-h .badge-doc,.comp-h .badge-clin{font-size:10px;padding:1px 7px;border-radius:5px;font-weight:700}
+.badge-doc{background:#13283a;color:#7fc0ff;border:1px solid #21496b}
+.badge-clin{background:#2a2410;color:var(--amber);border:1px solid #4a3d15}
+.comp-rows{padding:6px 13px 11px}
+.crow{display:flex;align-items:baseline;gap:10px;padding:5px 0;border-bottom:1px dashed #182634}
+.crow:last-child{border-bottom:0}
+.crow .ck{flex:none;width:58px;font-size:11px;color:var(--ink-faint);letter-spacing:.04em}
+.crow .cv{flex:1 1 auto;font-size:14px;color:var(--ink);line-height:1.4}
+.crow .cv .mono{font-family:var(--mono)}
+.crow.dil .cv{color:var(--accent);font-weight:600}
+.crow.dil .cv .big{font-family:var(--mono);font-size:18px}
+.crow.conc .cv{font-family:var(--mono);font-size:15px}
+.conc-edit{display:inline-flex;align-items:center;gap:3px;background:#0b141c;border:1px solid var(--line);border-radius:7px;padding:3px 8px;margin-left:6px}
+.conc-edit input{width:62px;background:transparent;border:0;color:var(--accent);font-family:var(--mono);font-size:16px;text-align:right}
+.conc-edit input:focus{outline:none}
+.conc-edit span{font-size:10px;color:var(--ink-faint);font-family:var(--mono)}
+.spec-presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.spec-presets .plab{font-size:10.5px;color:var(--ink-faint);align-self:center}
+.spec-presets button{font-family:var(--mono);font-size:12px;color:var(--ink-dim);background:#0b141c;border:1px solid var(--line2);border-radius:7px;padding:4px 11px;cursor:pointer;transition:.15s}
+.spec-presets button[data-on="1"]{border-color:var(--accent);color:var(--accent)}
+
+/* indication */
+.indi{margin-top:13px}
+.indi label{font-size:11px;color:var(--ink-dim);letter-spacing:.04em;display:block;margin-bottom:5px}
+.indi select{width:100%;background:#0b141c;border:1px solid var(--line2);color:var(--ink);
+  font-family:var(--jp);font-size:14px;border-radius:10px;padding:11px 11px;cursor:pointer}
+.indi select:focus{outline:none;border-color:var(--accent)}
+
+/* MAIN pump rate hero */
+.hero{margin-top:15px;background:radial-gradient(120% 140% at 50% 0%,#11212c,#0a131b);
+  border:1px solid var(--line2);border-radius:15px;padding:14px 16px 15px;position:relative}
+.hero .hlab{font-size:11px;color:var(--ink-dim);letter-spacing:.08em;font-weight:700;display:flex;align-items:center;gap:7px}
+.hero .hlab .tag{font-size:9px;background:var(--accent);color:#04231d;border-radius:4px;padding:1px 6px;font-weight:800;letter-spacing:.05em}
+.hero .hval{display:flex;align-items:baseline;gap:9px;margin-top:5px}
+.hero .hval input{width:100%;background:transparent;border:0;color:var(--accent);
+  font-family:var(--mono);font-size:54px;font-weight:700;letter-spacing:-.03em;padding:0;line-height:1}
+.hero .hval input:focus{outline:none}
+.hero .hval input::placeholder{color:#244050}
+.hero .hu{font-family:var(--mono);font-size:18px;color:var(--ink-dim);flex:none}
+
+/* gamma secondary */
+.gamma-row{display:flex;align-items:center;gap:11px;margin-top:13px;background:#0a121a;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.gamma-row .glab{font-size:12px;color:var(--ink-dim);flex:none}
+.gamma-row input{flex:1 1 auto;width:100%;background:transparent;border:0;color:var(--ink);
+  font-family:var(--mono);font-size:26px;font-weight:600;text-align:right;padding:0}
+.gamma-row input:focus{outline:none}
+.gamma-row input::placeholder{color:#2f4356}
+.gamma-row .gu{font-family:var(--mono);font-size:13px;color:var(--ink-faint);flex:none;width:84px;text-align:right}
+
+/* range bar */
+.rbar-wrap{margin-top:15px}
+.rbar{position:relative;height:11px;border-radius:6px;background:#0a121a;border:1px solid var(--line);overflow:hidden}
+.rbar .band{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,#1c6b4f,#15543e);opacity:.85}
+.rbar .band.clin{background:repeating-linear-gradient(45deg,#5a4413,#5a4413 4px,#4a3810 4px,#4a3810 8px);opacity:.7}
+.rbar .maxline{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--red);opacity:.85}
+.rbar .docmark{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--blue);opacity:.75}
+.rbar .cur{position:absolute;top:50%;width:15px;height:15px;border-radius:50%;
+  transform:translate(-50%,-50%);background:var(--ink);border:2px solid var(--bg);
+  box-shadow:0 0 0 1px var(--line2),0 2px 6px rgba(0,0,0,.6);transition:left .18s ease,background .2s}
+.rbar .cur[data-s="ok"]{background:var(--green)}
+.rbar .cur[data-s="caution"]{background:var(--amber)}
+.rbar .cur[data-s="over"]{background:var(--red)}
+.rbar .cur[data-s="low"]{background:var(--blue)}
+.rscale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--ink-faint);margin-top:5px}
+.rinfo{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px}
+.rinfo .rng{font-family:var(--mono);color:var(--ink-dim)}
+.rinfo .rng b{color:var(--ink);font-weight:600}
+.docref{margin-top:6px;font-size:10.5px;color:var(--ink-faint);line-height:1.4}
+
+/* reference table (presedex official insert table) */
+details.reft{margin-top:13px;background:#0a121a;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+details.reft summary{cursor:pointer;font-size:12px;color:var(--ink-dim);padding:10px 13px;list-style:none;display:flex;align-items:center;gap:7px}
+details.reft summary::-webkit-details-marker{display:none}
+details.reft summary::before{content:"▸";color:var(--accent);transition:.2s}
+details.reft[open] summary::before{transform:rotate(90deg)}
+.reft-body{padding:0 11px 12px;overflow-x:auto}
+.reft table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:11px}
+.reft th,.reft td{padding:5px 7px;text-align:right;border-bottom:1px solid #16222e;white-space:nowrap}
+.reft th{color:var(--ink-dim);font-weight:600}
+.reft td:first-child,.reft th:first-child{text-align:left;color:var(--ink-dim)}
+.reft .ld{color:var(--amber)}
+.reft caption{font-size:10.5px;color:var(--ink-faint);text-align:left;padding:2px 0 8px}
+
+.preset{margin-top:13px;display:flex;gap:7px;flex-wrap:wrap}
+.preset .plab{font-size:10.5px;color:var(--ink-faint);align-self:center}
+.preset button{font-family:var(--mono);font-size:13px;color:var(--ink-dim);
+  background:#0b141c;border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer;transition:.15s}
+.preset button:hover{border-color:var(--accent);color:var(--accent)}
+.preset button:active{background:var(--line2)}
+
+.note{margin-top:13px;font-size:12px;color:var(--ink-faint);line-height:1.5;display:flex;gap:7px;
+  background:#0a121a;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.note .i{color:var(--amber);flex:none}
+.note.warn{background:#180f0f;border-color:#3a1c1c}
+.note.warn .i{color:var(--red)}
+
+/* amiodarone fixed protocol */
+.proto{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:15px}
+@media(max-width:560px){.proto{grid-template-columns:1fr}}
+.pstep{background:#0a121a;border:1px solid var(--line2);border-radius:13px;padding:13px 13px}
+.pstep .ph{font-size:11.5px;color:#c89bf0;font-weight:700;letter-spacing:.03em}
+.pstep .pv{font-family:var(--mono);font-size:30px;font-weight:700;margin:7px 0 3px;color:var(--ink)}
+.pstep .pd{font-size:11px;color:var(--ink-faint);line-height:1.45}
+.amio-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px;font-size:11px;color:var(--ink-faint)}
+.amio-meta span{background:#0c161f;border:1px solid var(--line);border-radius:6px;padding:3px 9px}
+
+/* footer */
+footer{margin-top:24px;padding:16px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-faint);line-height:1.6}
+footer b{color:var(--ink-dim)}
+.disc{margin-top:9px;padding:10px 13px;background:#180f0f;border:1px solid #3a1c1c;border-radius:10px;color:#caa0a0}
+details.src summary{cursor:pointer;color:var(--ink-dim);margin-top:9px;font-size:11px}
+details.src ul{margin:6px 0 0 16px}
+details.src li{margin:2px 0}
+
+/* ---------- mobile ---------- */
+@media(max-width:480px){
+  .wrap{padding:0 12px}
+  header{margin:0 -12px;padding:9px 12px}
+  .brand{flex:1 1 100%}
+  .brand .sub{display:none}
+  .weight-box{flex:1 1 100%;width:100%}
+  .weight-box input{flex:1 1 auto;width:auto;font-size:28px}
+  .wstep button{width:46px;height:28px}
+  .picker-wrap{margin-top:13px}
+  #drugSelect{font-size:16px;padding:14px 42px 14px 14px}
+  .dcard{padding:15px 14px 16px;border-radius:16px}
+  .dtitle .dn{font-size:20px}
+  .hero .hval input{font-size:48px}
+  .crow .cv{font-size:13.5px}
+  .crow.dil .cv .big{font-size:17px}
+  .gamma-row input{font-size:24px}
+  .preset button,.spec-presets button{padding:7px 13px;font-size:13px}
+  .pstep .pv{font-size:27px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand"><span class="dot"></span><h1>西9&nbsp;γ計算</h1><span class="sub">心臓外科術後 持続静注</span></div>
+    <div class="weight-box">
+      <label>体重</label>
+      <input id="weight" type="number" inputmode="decimal" value="60" min="1" max="200" step="1" aria-label="体重kg">
+      <span class="unit">kg</span>
+      <div class="wstep"><button id="wup" aria-label="体重+1">▲</button><button id="wdn" aria-label="体重-1">▼</button></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="picker-wrap">
+    <label for="drugSelect">薬剤を選択</label>
+    <select id="drugSelect" aria-label="薬剤を選択"></select>
+  </div>
+  <div class="detail" id="detail"></div>
+
+  <footer>
+    <div><b>換算</b>：mL/hr = γ(µg/kg/min) × 体重 × 60 ÷ 濃度(µg/mL)　／　プレセデックスのみ µg/kg/<b>時</b>：mL/hr = 用量 × 体重 ÷ 濃度</div>
+    <div style="margin-top:5px">組成・濃度は西9階の院内標準。濃度は変更可。ポンプ流量とγはどちらを打っても連動します。</div>
+    <details class="src">
+      <summary>出典・確認日（2026-06-11 / 一次情報＝PMDA・KEGG・JAPIC添付文書）</summary>
+      <ul>
+        <li>添付文書レンジ：各薬剤の現行添付文書。臨床慣行レンジ：JCS心不全GL・日本麻酔科学会GL・CCPAT(SCCM)訳・大学病院γ表</li>
+        <li>ノルアド・ボスミンの体重ベース(γ)持続静注は<b>添付文書に用法用量なし</b>＝臨床慣行で判定（「慣行」表示）</li>
+      </ul>
+    </details>
+    <div class="disc">⚠ 計算補助ツールです。投与判断・最終確認は必ず指示・添付文書・施設プロトコルに従ってください。体重・濃度・単位の取り違えに注意。</div>
+  </footer>
+</div>
+
+<script>
+// ====== drug data ======
+const DRUGS = [
+  { id:"presedex", name:"プレセデックス", gen:"デクスメデトミジン", cat:"鎮静",
+    unit:"µg/kg/時", perMin:false, conc:10,
+    comp:{ drug:"プレセデックス 200µg/2mL バイアル ×2", diluent:"生理食塩液", dilVol:"36 mL", total:"40 mL", concLabel:"10 µg/mL" },
+    docLow:0.2, docHigh:1.5, max:2.5, scaleMax:2.6, docMark:0.7, docMarkLabel:"添付上限0.7",
+    docText:"適正＝実臨床域0.2–1.5µg/kg/時（StatPearls/VHA）。添付の成人維持上限は0.7（バーの破線）。8mL/hr@60kg≈1.33で適正域",
+    presets:[["維持開始",0.4],["添付上限",0.7],["実臨床上限",1.5]],
+    note:"西9は10µg/mL配合。添付の成人維持は0.2〜0.7µg/kg/時だが、実臨床は0.7超〜1.5まで適応外で漸増するのが一般的（StatPearls/VHA、>1.5は副作用増で上乗せ効果乏しい）。負荷6µg/kg/時×10分は循環不安定例で省略可。急速静注で重篤な徐脈の報告。",
+    refTable:{ loadRates:[6,3], maintRates:[0.2,0.3,0.4,0.5,0.6,0.7], weights:[40,50,60,70,80,90,100] },
+    specPresets:[
+      ["10µg/mL W9配合",10,{drug:"プレセデックス 200µg/2mL ×2 + 生食36mL → 40mL",total:"40 mL",concLabel:"10 µg/mL"}],
+      ["4µg/mL 標準",4,{drug:"プレセデックス 4µg/mL（プレミックス200µg/50mL 等）",total:"50 mL",concLabel:"4 µg/mL"}],
+    ] },
+
+  { id:"milrinone", name:"ミルリノン", gen:"ミルリーラ", cat:"強心 PDE3",
+    unit:"µg/kg/min", perMin:true, conc:500,
+    comp:{ drug:"ミルリーラ 10mg/10mL バイアル ×2", diluent:"生理食塩液", dilVol:"20 mL", total:"40 mL", concLabel:"0.5 mg/mL (500 µg/mL)" },
+    docLow:0.25, docHigh:0.75, max:0.75, clinHigh:0.75, scaleMax:1.0,
+    presets:[["開始",0.5],["下限/腎↓",0.25],["上限",0.75]],
+    note:"負荷50µg/kg/10分（急速不可・低血圧で省略可）。1日総量1.13mg/kgを超えない。" },
+
+  { id:"hanp", name:"ハンプ", gen:"カルペリチド (hANP)", cat:"血管拡張・利尿",
+    unit:"µg/kg/min", perMin:true, conc:50,
+    comp:{ drug:"ハンプ 1000µg バイアル ×2", diluent:"5%ブドウ糖（注射用水で溶解後）", dilVol:"全量 40mL まで", total:"40 mL", concLabel:"50 µg/mL" },
+    docLow:0.0125, docHigh:0.2, max:0.2, scaleMax:0.25, docMark:0.1, docMarkLabel:"添付承認0.1",
+    docText:"心外術後は低用量0.01–0.05が基本（2mL/hr≈0.028）。添付承認は0.1–0.2（バーの破線）",
+    presets:[["低用量(術後)",0.025],["承認開始",0.1],["上限",0.2]],
+    note:"心臓外科術後は血圧低下回避で0.01〜0.05µg/kg/分の低用量運用が基本（CPB時0.05→術後0.02→0.01へ漸減、2mL/hr≈0.028）。添付承認は0.1〜0.2。血行動態モニター下、生食不可。" },
+
+  { id:"noradrenaline", name:"ノルアドレナリン", gen:"ノルエピネフリン", cat:"昇圧 血管収縮",
+    unit:"µg/kg/min", perMin:true, conc:50, addendumFree:true,
+    comp:{ drug:"ノルアドレナリン 1mg/1mL アンプル ×2", diluent:"生理食塩液", dilVol:"38 mL", total:"40 mL", concLabel:"50 µg/mL" },
+    docLow:null, docHigh:null, max:null, clinLow:0.03, clinHigh:0.3, scaleMax:0.5,
+    presets:[["開始",0.05],["下限",0.03],["上限慣行",0.3]],
+    note:"添付文書に体重ベース(γ)用法なし＝臨床慣行で判定。漏出で組織壊死、末梢長期はCV/PICC。" },
+
+  { id:"adrenaline", name:"ボスミン", gen:"アドレナリン (エピネフリン)", cat:"昇圧・強心",
+    unit:"µg/kg/min", perMin:true, conc:50, addendumFree:true,
+    comp:{ drug:"ボスミン 1mg/1mL アンプル ×2", diluent:"生理食塩液", dilVol:"38 mL", total:"40 mL", concLabel:"50 µg/mL" },
+    docLow:null, docHigh:null, max:null, clinLow:0.01, clinHigh:0.3, scaleMax:0.5,
+    presets:[["開始",0.01],["麻酔GL開始",0.1],["上限慣行",0.3]],
+    note:"添付文書に体重ベース(γ)用法なし＝臨床慣行で判定。蘇生は単回1mg静注（別系統）。" },
+
+  { id:"dobutamine", name:"ドブタミン", gen:"ドブタミン塩酸塩", cat:"強心 β刺激",
+    unit:"µg/kg/min", perMin:true, conc:3000,
+    comp:{ drug:"ドブタミン 0.3% プレフィルドシリンジ", diluent:"希釈不要（そのまま）", dilVol:"—", total:"150mg / 50mL", concLabel:"3 mg/mL (3000 µg/mL)", prefilled:true },
+    docLow:1, docHigh:5, max:20, clinHigh:20, scaleMax:25,
+    presets:[["開始",1],["血圧維持下",3],["上限",20]],
+    note:"開始1〜5、最大20。シリンジポンプ必須。72時間超で耐性。過度の頻脈・血圧上昇は過量サイン。",
+    specPresets:[
+      ["0.1%",1000,{drug:"ドブタミン 0.1% プレフィルドシリンジ",total:"50mg / 50mL",concLabel:"1 mg/mL (1000 µg/mL)"}],
+      ["0.3%",3000,{drug:"ドブタミン 0.3% プレフィルドシリンジ",total:"150mg / 50mL",concLabel:"3 mg/mL (3000 µg/mL)"}],
+      ["0.6%",6000,{drug:"ドブタミン 0.6% プレフィルドシリンジ",total:"300mg / 50mL",concLabel:"6 mg/mL (6000 µg/mL)"}],
+    ] },
+
+  { id:"dopamine", name:"イノバン", gen:"ドパミン塩酸塩", cat:"昇圧・強心",
+    unit:"µg/kg/min", perMin:true, conc:3000,
+    comp:{ drug:"イノバン 0.3% プレフィルドシリンジ", diluent:"希釈不要（そのまま）", dilVol:"—", total:"150mg / 50mL", concLabel:"3 mg/mL (3000 µg/mL)", prefilled:true },
+    docLow:1, docHigh:5, max:20, clinHigh:20, scaleMax:25,
+    presets:[["開始",3],["β強心",5],["上限",20]],
+    note:"低用量1〜3(腎)/中3〜10(β)/高10〜20(α)。開始1〜5、最大20。高用量で催不整脈。",
+    specPresets:[
+      ["0.1%",1000,{drug:"イノバン 0.1% プレフィルドシリンジ",total:"50mg / 50mL",concLabel:"1 mg/mL (1000 µg/mL)"}],
+      ["0.3%",3000,{drug:"イノバン 0.3% プレフィルドシリンジ",total:"150mg / 50mL",concLabel:"3 mg/mL (3000 µg/mL)"}],
+      ["0.6%",6000,{drug:"イノバン 0.6% プレフィルドシリンジ",total:"300mg / 50mL",concLabel:"6 mg/mL (6000 µg/mL)"}],
+    ] },
+
+  { id:"landiolol", name:"オノアクト", gen:"ランジオロール", cat:"β1遮断 レート制御",
+    unit:"µg/kg/min", perMin:true, conc:3000,
+    comp:{ drug:"オノアクト 50mg バイアル ×3 (=150mg)", diluent:"生理食塩液", dilVol:"全量 50mL まで", total:"50 mL", concLabel:"3 mg/mL (3000 µg/mL)" },
+    indications:[
+      { label:"心機能低下例 AF/AFL（術後の主運用）", low:1, high:10, max:10, start:1 },
+      { label:"手術後の頻脈性不整脈 AF/AFL/洞性頻脈", low:10, high:40, max:40, start:20 },
+      { label:"敗血症に伴う頻脈性不整脈", low:1, high:20, max:20, start:1 },
+      { label:"生命に危険のある不整脈 VF/不安定VT", low:1, high:40, max:40, start:1 },
+    ],
+    indiSel:0, scaleMax:45,
+    note:"適応で上限γが変わる。10mg/mL超で皮膚壊死。HR<60/SBP<100で減量。半減期約4分。" },
+
+  { id:"amiodarone", name:"アンカロン", gen:"アミオダロン塩酸塩", cat:"抗不整脈 クラスIII", fixed:true,
+    comp:{ drug:"アンカロン 150mg/3mL アンプル ×5 (=750mg / 15mL)", diluent:"5%ブドウ糖", dilVol:"500 mL", total:"515 mL", concLabel:"≈1.46 mg/mL" },
+    steps:[
+      { ph:"① 初期急速", v:"600", d:"125mg+5%糖100mL を 10mL/min（600mL/h）で 10分のみ" },
+      { ph:"② 負荷", v:"33", d:"750mg+5%糖500mL を 6時間（≈0.80mg/min）" },
+      { ph:"③ 維持", v:"17", d:"6h後に切替・合計42時間（≈0.41mg/min・1日600mg）" },
+    ],
+    meta:["1日 ≤1250mg","濃度 ≤2.5mg/mL","生食禁→5%ブドウ糖のみ","中心静脈推奨","QT延長/TdP禁忌"],
+    note:"γは出さない固定運用。生食は沈殿のため禁忌、5%ブドウ糖のみ。容量型ポンプ・中心静脈推奨。" },
+];
+
+// ====== state ======
+let selectedId = "presedex";
+const state = {};
+DRUGS.forEach(d => state[d.id] = { gamma:null });
+
+function getWeight(){ const w=parseFloat(document.getElementById("weight").value); return (isFinite(w)&&w>0)?w:null; }
+function round(n,dp){ if(n==null||!isFinite(n))return null; const f=Math.pow(10,dp); return Math.round(n*f)/f; }
+function fmt(n){ if(n==null)return "—"; if(n>=100)return String(round(n,0)); if(n>=10)return String(round(n,1)); return String(round(n,n>=1?2:3)); }
+
+function refTableHtml(d){
+  const t=d.refTable, cols=t.weights, c=d.conc;
+  const head=`<tr><th>体重kg →</th>${cols.map(w=>`<th>${w}</th>`).join("")}</tr>`;
+  const load=t.loadRates.map((g,i)=>`<tr><td class="ld">${g}µg/kg/時${i===0?'★':'(参考)'}</td>${cols.map(w=>`<td class="ld">${(g*w/c).toFixed(1)}</td>`).join("")}</tr>`).join("");
+  const maint=t.maintRates.map(g=>`<tr><td>${g}µg/kg/時</td>${cols.map(w=>`<td>${(g*w/c).toFixed(1)}</td>`).join("")}</tr>`).join("");
+  const tag = c===4 ? "メーカー印刷の標準表と一致" : (c===10 ? "西9配合の実流量" : "現在の濃度で計算");
+  return `<details class="reft"><summary>換算表 ${c}µg/mL・mL/時（${tag}）</summary><div class="reft-body"><table><caption>★初期負荷 6µg/kg/時×10分 ／ 維持 0.2–0.7µg/kg/時。現在の濃度 ${c}µg/mL で計算。</caption>${head}${load}${maint}</table></div></details>`;
+}
+
+function doseToRate(d,dose,w){ if(dose==null||w==null)return null; return d.perMin?dose*w*60/d.conc:dose*w/d.conc; }
+function rateToDose(d,rate,w){ if(rate==null||w==null)return null; return d.perMin?rate*d.conc/(w*60):rate*d.conc/w; }
+
+function effRange(d){
+  if(d.indications){ const i=d.indications[d.indiSel]; return {low:i.low,high:i.high,max:i.max,kind:"doc"}; }
+  if(d.addendumFree){ return {low:d.clinLow,high:d.clinHigh,max:null,kind:"clin"}; }
+  return {low:d.docLow,high:d.docHigh,max:d.max,kind:"doc"};
+}
+function statusOf(d,dose){
+  if(dose==null||dose===0)return "idle";
+  const r=effRange(d);
+  if(r.low!=null&&dose<r.low)return "low";
+  if(r.max!=null&&dose>r.max)return "over";
+  if(r.high!=null&&dose>r.high)return "caution";
+  return "ok";
+}
+const STATUS_LABEL={idle:"未入力",low:"レンジ下",ok:"適正",caution:"上限域",over:"上限超"};
+
+// ====== picker (pulldown) ======
+const PICKER_GROUPS=[
+  ["鎮静",["presedex"]],
+  ["強心",["milrinone","dobutamine"]],
+  ["昇圧",["noradrenaline","adrenaline","dopamine"]],
+  ["血管拡張・利尿",["hanp"]],
+  ["抗不整脈・レート",["landiolol","amiodarone"]],
+];
+function buildPicker(){
+  const sel=document.getElementById("drugSelect"); sel.innerHTML="";
+  PICKER_GROUPS.forEach(([gname,ids])=>{
+    const og=document.createElement("optgroup"); og.label=gname;
+    ids.forEach(id=>{
+      const d=DRUGS.find(x=>x.id===id); if(!d) return;
+      const tag=d.fixed?"　［固定運用］":(d.addendumFree?"　（添付外・慣行）":"");
+      const o=document.createElement("option");
+      o.value=id; o.textContent=`${d.name}（${d.gen}）${tag}`;
+      if(id===selectedId) o.selected=true;
+      og.appendChild(o);
+    });
+    sel.appendChild(og);
+  });
+}
+
+// ====== detail ======
+function renderDetail(){
+  const d=DRUGS.find(x=>x.id===selectedId);
+  const host=document.getElementById("detail");
+  host.innerHTML="";
+  const card=document.createElement("div");
+  card.className="dcard"; card.id="dcard"; card.dataset.status="idle";
+  host.appendChild(card);
+  if(d.fixed){ renderFixed(d,card); return; }
+
+  const r=effRange(d);
+  const specHtml = d.specPresets ?
+    `<div class="spec-presets"><span class="plab">${d.comp.prefilled?'規格':'濃度'}</span>${d.specPresets.map(sp=>`<button data-spec="${sp[1]}" data-on="${sp[1]===d.conc?'1':'0'}">${sp[0]}</button>`).join("")}</div>` : "";
+  const concRow = d.comp.prefilled ?
+    `<div class="crow conc"><span class="ck">濃度</span><span class="cv" data-conclabel>${d.comp.concLabel}</span></div>` :
+    `<div class="crow conc"><span class="ck">濃度</span><span class="cv">最終 <span class="conc-edit"><input type="number" inputmode="decimal" data-conc-input value="${d.conc}" step="any" aria-label="濃度"><span>µg/mL</span></span></span></div>`;
+  const indiHtml = d.indications ?
+    `<div class="indi"><label>適応（上限γが変わります）</label><select data-indi>${d.indications.map((i,idx)=>`<option value="${idx}"${idx===d.indiSel?" selected":""}>${i.label}</option>`).join("")}</select></div>` : "";
+
+  card.innerHTML=`
+    <div class="dhead">
+      <div class="dtitle"><div class="dn">${d.name}</div><div class="dg">${d.gen}</div><span class="dcat">${d.cat}</span></div>
+      <span class="status-pill" data-s="idle">未入力</span>
+    </div>
+
+    <div class="comp">
+      <div class="comp-h"><span class="ct">組成（西9階）</span><span class="badge-${r.kind==='clin'?'clin':'doc'}">${r.kind==='clin'?'慣行レンジ':'添付文書レンジ'}</span></div>
+      <div class="comp-rows">
+        <div class="crow"><span class="ck">薬剤</span><span class="cv" data-drug>${d.comp.drug}</span></div>
+        <div class="crow dil"><span class="ck">希釈液</span><span class="cv"><span data-diluent>${d.comp.diluent}</span>　<span class="big" data-dilvol>${d.comp.dilVol}</span></span></div>
+        <div class="crow"><span class="ck">全量</span><span class="cv mono" data-total>${d.comp.total}</span></div>
+        ${concRow}
+      </div>
+    </div>
+    ${specHtml}
+    ${indiHtml}
+
+    <div class="hero">
+      <div class="hlab"><span class="tag">MAIN</span> ポンプ流量</div>
+      <div class="hval"><input type="number" inputmode="decimal" data-in="rate" placeholder="0" step="any" aria-label="ポンプ流量mL/hr"><span class="hu">mL/hr</span></div>
+    </div>
+
+    <div class="gamma-row">
+      <span class="glab">投与量 γ</span>
+      <input type="number" inputmode="decimal" data-in="gamma" placeholder="0" step="any" aria-label="投与量γ">
+      <span class="gu">${d.unit}</span>
+    </div>
+
+    <div class="rbar-wrap">
+      <div class="rbar"><div class="band" data-band></div><div class="docmark" data-docmark style="display:none"></div><div class="maxline" data-maxline style="display:none"></div><div class="cur" data-cur data-s="idle" style="left:0%"></div></div>
+      <div class="rscale"><span>0</span><span data-scalemax>${fmt(d.scaleMax)}</span></div>
+      <div class="rinfo"><span class="rng">適正 <b data-rangetxt>${r.low!=null?fmt(r.low)+'–'+fmt(r.high):'—'}</b> ${d.unit}</span><span class="badge-${r.kind==='clin'?'clin':'doc'}">${r.kind==='clin'?'慣行':'添付'}</span></div>
+      ${d.docText?`<div class="docref">${d.docText}</div>`:""}
+    </div>
+
+    <div class="preset" data-presets></div>
+    <div class="note ${d.addendumFree?'warn':''}"><span class="i">${d.addendumFree?'⚠':'ⓘ'}</span><span>${d.note}</span></div>
+    ${d.refTable?refTableHtml(d):""}
+  `;
+  wireDetail(d);
+  syncDetail(d);
+}
+
+function renderFixed(d,card){
+  card.dataset.status="idle";
+  card.innerHTML=`
+    <div class="dhead">
+      <div class="dtitle"><div class="dn">${d.name}</div><div class="dg">${d.gen}</div><span class="dcat">${d.cat}</span></div>
+      <span class="status-pill" data-s="fixed">mL/hr 固定運用</span>
+    </div>
+    <div class="comp">
+      <div class="comp-h"><span class="ct">組成（西9階）</span><span class="badge-doc">添付文書プロトコル</span></div>
+      <div class="comp-rows">
+        <div class="crow"><span class="ck">薬剤</span><span class="cv">${d.comp.drug}</span></div>
+        <div class="crow dil"><span class="ck">希釈液</span><span class="cv">${d.comp.diluent}　<span class="big">${d.comp.dilVol}</span></span></div>
+        <div class="crow"><span class="ck">全量</span><span class="cv mono">${d.comp.total}</span></div>
+        <div class="crow conc"><span class="ck">濃度</span><span class="cv">${d.comp.concLabel}</span></div>
+      </div>
+    </div>
+    <div class="proto">
+      ${d.steps.map(s=>`<div class="pstep"><div class="ph">${s.ph}</div><div class="pv">${s.v} <span style="font-size:14px;color:var(--ink-dim)">mL/h</span></div><div class="pd">${s.d}</div></div>`).join("")}
+    </div>
+    <div class="amio-meta">${d.meta.map(m=>`<span>${m}</span>`).join("")}</div>
+    <div class="note warn"><span class="i">⚠</span><span>${d.note}</span></div>
+  `;
+}
+
+// ====== sync ======
+function syncDetail(d){
+  if(d.fixed)return;
+  const w=getWeight();
+  const card=document.getElementById("dcard");
+  const st=state[d.id];
+  const gIn=card.querySelector('[data-in="gamma"]');
+  const rIn=card.querySelector('[data-in="rate"]');
+  const dose=st.gamma;
+  const rate=doseToRate(d,dose,w);
+
+  if(document.activeElement!==gIn) gIn.value = dose==null?"":fmt(dose);
+  if(document.activeElement!==rIn) rIn.value = rate==null?"":fmt(rate);
+
+  const s=statusOf(d,dose);
+  card.dataset.status=(s==="over")?"over":(s==="caution")?"caution":(s==="ok")?"ok":"idle";
+  const pill=card.querySelector(".status-pill"); pill.dataset.s=s; pill.textContent=STATUS_LABEL[s];
+
+  const r=effRange(d), sm=d.scaleMax;
+  const band=card.querySelector("[data-band]"), maxline=card.querySelector("[data-maxline]"), cur=card.querySelector("[data-cur]"), docmark=card.querySelector("[data-docmark]");
+  if(r.low!=null){ band.style.display="block"; band.className="band"+(r.kind==="clin"?" clin":""); band.style.left=(100*r.low/sm)+"%"; band.style.width=(100*(r.high-r.low)/sm)+"%"; }
+  else band.style.display="none";
+  if(r.max!=null){ maxline.style.display="block"; maxline.style.left=(100*r.max/sm)+"%"; } else maxline.style.display="none";
+  if(docmark){ if(d.docMark!=null){ docmark.style.display="block"; docmark.style.left=(100*d.docMark/sm)+"%"; docmark.title=d.docMarkLabel||""; } else docmark.style.display="none"; }
+  if(dose!=null){ cur.style.display="block"; cur.style.left=Math.max(0,Math.min(100,100*dose/sm))+"%"; cur.dataset.s=s; }
+  else { cur.style.left="0%"; cur.dataset.s="idle"; }
+
+  card.querySelector("[data-rangetxt]").textContent = r.low!=null?`${fmt(r.low)}–${fmt(r.high)}`:"—";
+  card.querySelector("[data-scalemax]").textContent = fmt(sm);
+}
+
+// ====== wire ======
+function wireDetail(d){
+  const card=document.getElementById("dcard");
+  const st=state[d.id];
+  const gIn=card.querySelector('[data-in="gamma"]');
+  const rIn=card.querySelector('[data-in="rate"]');
+
+  gIn.addEventListener("input",()=>{ const v=parseFloat(gIn.value); st.gamma=(gIn.value===""||!isFinite(v))?null:v; syncDetail(d); });
+  rIn.addEventListener("input",()=>{ const w=getWeight(); const v=parseFloat(rIn.value); st.gamma=(rIn.value===""||!isFinite(v))?null:rateToDose(d,v,w); syncDetail(d); });
+  gIn.addEventListener("blur",()=>syncDetail(d));
+  rIn.addEventListener("blur",()=>syncDetail(d));
+
+  function refreshRefTable(){
+    if(!d.refTable) return;
+    const old=card.querySelector("details.reft"); if(!old) return;
+    const wasOpen=old.open;
+    old.outerHTML=refTableHtml(d);
+    const nw=card.querySelector("details.reft"); if(nw) nw.open=wasOpen;
+  }
+
+  const cInput=card.querySelector("[data-conc-input]");
+  if(cInput) cInput.addEventListener("input",()=>{ const v=parseFloat(cInput.value); if(isFinite(v)&&v>0){ d.conc=v; syncDetail(d); refreshRefTable(); } });
+
+  // spec presets (規格/濃度 切替)
+  card.querySelectorAll("[data-spec]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const v=parseFloat(b.dataset.spec); d.conc=v;
+      const sp=d.specPresets.find(x=>x[1]===v);
+      if(sp){ d.comp.drug=sp[2].drug; d.comp.total=sp[2].total; d.comp.concLabel=sp[2].concLabel;
+        const dn=card.querySelector("[data-drug]"); if(dn) dn.textContent=sp[2].drug;
+        const tt=card.querySelector("[data-total]"); if(tt) tt.textContent=sp[2].total;
+        const cl=card.querySelector("[data-conclabel]"); if(cl) cl.textContent=sp[2].concLabel; }
+      if(cInput) cInput.value=v; // sync editable conc field (non-prefilled)
+      card.querySelectorAll("[data-spec]").forEach(x=>x.dataset.on=(parseFloat(x.dataset.spec)===v)?"1":"0");
+      syncDetail(d); refreshRefTable();
+    });
+  });
+
+  // indication
+  const sel=card.querySelector("[data-indi]");
+  const pwrap=card.querySelector("[data-presets]");
+  if(sel){
+    const renderP=()=>{
+      const i=d.indications[d.indiSel];
+      pwrap.innerHTML=`<span class="plab">設定</span>`+[["開始",i.start],["下限",i.low],["上限",i.high]].map(([lab,v])=>`<button data-dose="${v}">${lab} ${fmt(v)}</button>`).join("");
+      pwrap.querySelectorAll("[data-dose]").forEach(b=>b.addEventListener("click",()=>{ st.gamma=parseFloat(b.dataset.dose); syncDetail(d); }));
+    };
+    sel.addEventListener("change",()=>{ d.indiSel=parseInt(sel.value,10); renderP(); syncDetail(d); });
+    renderP();
+  } else if(d.presets){
+    pwrap.innerHTML=`<span class="plab">設定</span>`+d.presets.map(([lab,v])=>`<button data-dose="${v}">${lab} ${fmt(v)}</button>`).join("");
+    pwrap.querySelectorAll("[data-dose]").forEach(b=>b.addEventListener("click",()=>{ st.gamma=parseFloat(b.dataset.dose); syncDetail(d); }));
+  }
+}
+
+// ====== init ======
+buildPicker();
+renderDetail();
+document.getElementById("drugSelect").addEventListener("change",e=>{ selectedId=e.target.value; renderDetail(); });
+const wEl=document.getElementById("weight");
+wEl.addEventListener("input",()=>{ const d=DRUGS.find(x=>x.id===selectedId); if(!d.fixed) syncDetail(d); });
+document.getElementById("wup").addEventListener("click",()=>{ wEl.value=(parseFloat(wEl.value)||0)+1; const d=DRUGS.find(x=>x.id===selectedId); if(!d.fixed) syncDetail(d); });
+document.getElementById("wdn").addEventListener("click",()=>{ wEl.value=Math.max(1,(parseFloat(wEl.value)||0)-1); const d=DRUGS.find(x=>x.id===selectedId); if(!d.fixed) syncDetail(d); });
+</script>
+</body>
+</html>
